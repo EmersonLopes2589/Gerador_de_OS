@@ -1,35 +1,40 @@
-# Gerador de Ordens de Serviço (OS) em PDF
+# 📄 Gerador de Ordens de Serviço em PDF
 
-Sistema para geração de Ordens de Serviço em PDF utilizando Google Gemini API.
+Projeto para geração automática de **Ordens de Serviço (OS)** em formato **PDF**, utilizando a **Google Gemini API** para conversão de dados estruturados em documentos formatados.
 
-## Descrição
+---
 
-Este projeto gera automaticamente Ordens de Serviço em formato PDF, convertendo dados estruturados para documentos formatados usando a API Google Gemini.
+## 🚀 Novidades da última atualização
+- Ajustes no script principal `Ordem_para_PDF_Gemini.py`
+- Melhorias na integração com a API Gemini
+- Correções em funções de OCR e manipulação de PDF
+- Inclusão de exemplos de saída em PDF e HTML
 
-## Arquivos Principais
+---
 
-- `Ordem_para_PDF_Gemini.py` - Script principal de geração
-- `Gerador.py` - Módulo de geração
-- `Print.py` - Utilitários de impressão
-- `winocr.py` - Reconhecimento óptico de caracteres
-- `TestePDF.py` - Testes de PDF
+## 📂 Estrutura do Projeto
+- **Ordem_para_PDF_Gemini.py** → Script principal de geração
+- **Gerador.py** → Módulo auxiliar de geração
+- **Print.py** → Utilitários de impressão
+- **winocr.py** → Reconhecimento óptico de caracteres
+- **TestePDF.py** → Testes de PDF
+- **ordem_compacta_256762.pdf** → Exemplo de PDF gerado
+- **ordem_compacta_256762.html** → Exemplo em HTML
 
-## Requisitos
+---
 
-- Python 3.x
-- Google Gemini API Key
-- PyPDF2 (para manipulação de PDFs)
-- Bibliotecas de OCR
+## 🛠 Requisitos
+- **Python 3.x**
+- **Chave de API do Google Gemini**
+- Bibliotecas:
+  - `PyPDF2`
+  - `reportlab`
+  - `pytesseract` (para OCR)
 
-## Uso
+---
 
-Configure sua API Key e execute:
-```bash
-python Ordem_para_PDF_Gemini.py
-```
-
-## Exemplos
-
-O projeto inclui exemplos de saída em:
-- `ordem_compacta_256762.pdf` - Exemplo de PDF gerado
-- `ordem_compacta_256762.html` - Versão HTML
+## ▶️ Como usar
+1. Configure sua **API Key** do Google Gemini.  
+2. Instale as dependências:
+   ```bash
+   pip install -r requirements.txt
