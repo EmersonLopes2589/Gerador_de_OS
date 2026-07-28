@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Instalar Impressão de OS</title>
+  <style>
+    body { margin:0; background:#f2f5f9; color:#1f2937; font-family:Arial,Helvetica,sans-serif; line-height:1.45; }
+    main { max-width:760px; margin:40px auto; background:#fff; border:1px solid #d7dde6; border-radius:8px; padding:28px; box-shadow:0 12px 32px rgba(15,23,42,.08); }
+    h1 { margin:0 0 8px; color:#0b5aae; font-size:26px; }
+    .button { display:inline-block; margin:14px 0; padding:12px 18px; background:#0b5aae; color:#fff; border-radius:6px; font-weight:700; text-decoration:none; cursor:grab; user-select:none; }
+    .arraste-msg { display:none; margin-top:10px; padding:10px 14px; background:#fff3cd; border:1px solid #ffc107; border-radius:6px; color:#856404; font-size:14px; font-weight:600; }
+    .box { border-left:4px solid #0b5aae; background:#f6f9fd; padding:12px 14px; margin:18px 0; border-radius:0 6px 6px 0; }
+    .tip { border-left:4px solid #e6a817; background:#fffbf0; padding:12px 14px; margin:18px 0; border-radius:0 6px 6px 0; }
+    .warn { border-left:4px solid #dc2626; background:#fff5f5; padding:12px 14px; margin:18px 0; border-radius:0 6px 6px 0; }
+    ol { padding-left:22px; }
+    code { background:#eef2f7; padding:2px 4px; border-radius:4px; }
+    textarea { width:100%; min-height:120px; margin-top:12px; font-family:Consolas,monospace; font-size:12px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>🖨️ Impressão de OS — IAMSPE</h1>
+    <p>Gera uma impressão compacta da OS, com layout <strong>idêntico ao PDF do Gemini</strong>. Funciona diretamente no navegador, sem instalar nada.</p>
+
+    <div style="display:flex;align-items:center;gap:16px;margin:18px 0 0;">
+      <a id="bookmarklet" class="button" href="#" title="Arraste este botão para a barra de favoritos">🖨️ Imprimir OS</a>
+      <span id="drag-hint" style="font-size:13px;color:#0b5aae;font-weight:600;display:none;">
+        ← Arraste para a barra de favoritos!
+      </span>
+    </div>
+    <div id="arraste-msg" class="arraste-msg">
+      👆 <strong>Não clique — ARRASTE!</strong> Segure o botão azul e arraste-o para a barra de favoritos.<br>
+      <span style="font-weight:400;font-size:13px;">Depois, abra uma OS no sistema e clique nesse favorito.</span>
+    </div>
+
+    <div class="warn">
+      <strong>⚠️ Se você já tinha o favorito instalado, precisa reinstalar!</strong><br>
+      Delete o favorito antigo e arraste o botão acima novamente para a barra de favoritos.
+    </div>
+
+    <div class="box">
+      <strong>Como instalar</strong>
+      <ol>
+        <li>Mostre a barra de favoritos (<kbd>Ctrl+Shift+B</kbd>).</li>
+        <li><strong>Arraste</strong> o botão azul <strong>🖨️ Imprimir OS</strong> para a barra.</li>
+        <li>Abra uma OS no sistema IAMSPE.</li>
+        <li>Clique no favorito — o comprovante abre pronto para impressão.</li>
+      </ol>
+    </div>
+
+    <div class="tip">
+      <strong>💡 Dica:</strong> Se o navegador bloquear o pop-up, permita para este site na barra de endereços.
+    </div>
+
+    <details>
+      <summary>Se o navegador não deixar arrastar</summary>
+      <p>Crie um favorito manualmente com o nome <code>Imprimir OS</code> e cole o conteúdo abaixo no campo URL:</p>
+      <textarea id="bookmarkletText" readonly></textarea>
+    </details>
+  </main>
+
+  <!-- ============================================================
+       CÓDIGO DO BOOKMARKLET (lido e encodado pelo script abaixo)
+  ============================================================ -->
+  <script type="text/plain" id="source">
+(function(){
+'use strict';
+
+/* ── Utilitários ─────────────────────────────────────────────── */
+function cl(v){ return String(v||'').replace(/\s+/g,' ').trim(); }
+function ok(v){
+  var s=cl(v);
+  /* remove placeholders do sistema IAMSPE */
+  if(!s||/^[*\-—–]+$/.test(s)) return '';
+  if(/^\(opcional\)$/i.test(s)) return '';
+  if(/^não\s*informado$/i.test(s)) return '';
+  return s;
+}
+function esc(v){ return cl(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function escPre(v){ return String(v||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function today(){ return new Date().toLocaleDateString('pt-BR'); }
+function iniciais(n){
+  var w=(n||'').trim().split(/\s+/).filter(Boolean);
+  if(!w.length||/^não\s*def/i.test(n)) return 'ND';
+  return w.length===1?w[0][0].toUpperCase():(w[0][0]+w[1][0]).toUpperCase();
+}
+function badgeCls(s){
+  var v=(s||'').toLowerCase();
+  if(/aberto/.test(v)) return 'badge-aberto';
+  if(/fechado|encerrado|resolvido|conclu/.test(v)) return 'badge-fechado';
+  if(/andamento/.test(v)) return 'badge-andamento';
+  return 'badge-pendente';
+}
+
+/* ── Coleta de texto visível (TreeWalker) ─────────────────────── */
+function getLines(){
+  var res=[];
+  var tw=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,{
+    acceptNode:function(nd){
+      for(var p=nd.parentElement;p&&p!==document.body;p=p.parentElement){
+        var cs=window.getComputedStyle(p);
+        if(cs.display==='none'||cs.visibility==='hidden'||parseFloat(cs.opacity)===0)
+          return NodeFilter.FILTER_REJECT;
+      }
+      return cl(nd.nodeValue)?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT;
+    }
+  });
+  var nd; while((nd=tw.nextNode())) res.push(cl(nd.nodeValue));
+  return res.filter(Boolean);
+}
+var L=getLines();       /* array de linhas */
+var ONE=L.join(' ');    /* texto contínuo */
+
+/* ── Mapa de campos de formulário ─────────────────────────────── */
+/* Captura label→valor de TODOS inputs/selects/radios visíveis.
+   Para radio buttons, armazena TAMBÉM o rótulo do grupo (encontrado
+   atravessando o DOM para cima e buscando o texto anterior ao campo). */
+
+/* Encontra o texto-rótulo mais próximo ANTES do elemento no DOM */
+function nearestLabel(el, skipTxt){
+  var skip=(skipTxt||'').toLowerCase().slice(0,40);
+  for(var p=el.parentElement;p&&p!==document.body;p=p.parentElement){
+    /* 1. Siblings anteriores de p que não contenham inputs */
+    var sib=p.previousElementSibling;
+    for(var sc=0;sib&&sc<4;sib=sib.previousElementSibling,sc++){
+      if(sib.querySelector('input,select,textarea')) continue;
+      var t=cl(sib.innerText||sib.textContent);
+      if(t.length>=3&&t.length<=200&&t.toLowerCase().slice(0,40)!==skip) return t;
+    }
+    /* 2. Filhos do pai de p que venham ANTES de p */
+    var par=p.parentElement;
+    if(par){
+      var kids=par.children;
+      for(var k=0;k<kids.length;k++){
+        if(kids[k]===p||kids[k].contains(p)) break;
+        if(!kids[k].querySelector('input,select,textarea')){
+          var t=cl(kids[k].innerText||kids[k].textContent);
+          if(t.length>=3&&t.length<=200&&t.toLowerCase().slice(0,40)!==skip) return t;
+        }
+      }
+    }
+  }
+  return '';
+}
+
+function buildFormMap(){
+  var map=[];
+  var els=document.querySelectorAll('input,select,textarea');
+  for(var i=0;i<els.length;i++){
+    var el=els[i];
+    var st=window.getComputedStyle(el);
+    if(st.display==='none'||st.visibility==='hidden') continue;
+    var t=(el.type||'text').toLowerCase();
+    if(t==='submit'||t==='button'||t==='reset'||t==='hidden'||t==='image') continue;
+    if((t==='radio'||t==='checkbox')&&!el.checked) continue;
+
+    /* Rótulo direto do elemento */
+    var optLbl='';
+    if(el.id){ var lb=document.querySelector('label[for="'+el.id+'"]'); if(lb) optLbl=cl(lb.innerText||lb.textContent); }
+    if(!optLbl&&el.labels&&el.labels.length) optLbl=cl(el.labels[0].innerText||el.labels[0].textContent);
+    if(!optLbl){ var al=el.getAttribute('aria-label')||''; if(al) optLbl=cl(al); }
+    if(!optLbl){ var alb=el.getAttribute('aria-labelledby')||''; if(alb){ var alr=document.getElementById(alb); if(alr) optLbl=cl(alr.innerText||alr.textContent); } }
+    if(!optLbl) optLbl=cl(el.getAttribute('placeholder')||'');
+    if(!optLbl){ for(var pp=el.parentElement;pp&&pp!==document.body;pp=pp.parentElement){ if(pp.tagName==='LABEL'){optLbl=cl(pp.innerText||pp.textContent);break;} } }
+
+    /* Valor */
+    var val='';
+    if(el.tagName==='SELECT'){
+      val=cl((el.options[el.selectedIndex]||{}).text||'');
+      if(/^selecione/i.test(val)) val='';
+    } else if(t==='radio'||t==='checkbox'){
+      val=optLbl||cl(el.value);
+    } else {
+      val=cl(el.value);
+    }
+    if(!val) continue;
+
+    /* Armazena com rótulo da opção */
+    if(optLbl) map.push({k:optLbl.toLowerCase(),v:val});
+
+    /* Para qualquer campo sem label direta (ou para enriquecer mapa),
+       busca também o rótulo do grupo no DOM */
+    var grp=nearestLabel(el, optLbl);
+    if(grp){
+      grp=grp.replace(/\s*\*\s*$|\s*\(opcional\)\s*$/i,'').trim();
+      if(grp&&grp.toLowerCase()!==optLbl.toLowerCase()) map.push({k:grp.toLowerCase(),v:val});
+    }
+  }
+  return map;
+}
+var FM=buildFormMap();
+function fv(rx){ for(var i=0;i<FM.length;i++){ if(rx.test(FM[i].k)) return FM[i].v; } return ''; }
+
+/* ── Funções de busca no texto plano ──────────────────────────── */
+function fm(rx){ var m=ONE.match(rx); return m?cl(m[1]):''; }
+
+/* Busca pelo label e retorna a próxima linha não-vazia */
+function la(rx){
+  for(var i=0;i<L.length;i++){
+    if(rx.test(L[i])){
+      var p=L[i].split(':');
+      if(p.length>1){ var a=cl(p.slice(1).join(':')); if(a.length>1) return a; }
+      for(var j=i+1;j<L.length&&j<i+6;j++){ var v=cl(L[j]); if(v&&v.length>1) return v; }
+    }
+  }
+  return '';
+}
+
+/* Coleta bloco de texto entre dois labels */
+var STOP=/^(Prioridade|Tipo|Categoria|Fila|Status|Responsável|Destinatário|Informações Adicionais|Informação Adicional|Contato|Direcionamento|Suporte|Setor|Andar|Bloco|Atualizado em|Criado em|Aberto por|Leito)$/i;
+function cb(s,e){
+  var col=false,f=[];
+  for(var i=0;i<L.length;i++){
+    if(!col&&s.test(L[i])){col=true;continue;}
+    if(col){
+      if(e&&e.test(L[i])) break;
+      if(STOP.test(L[i])) break;
+      f.push(L[i]);
+      if(f.length>=30) break;
+    }
+  }
+  return f.join('\n').trim();
+}
+
+/* Converte "28 de julho de 2026 às 09:26" ou "28/07/2026 às 09:26" → formato padrão */
+var _M={'janeiro':'01','fevereiro':'02','março':'03','abril':'04','maio':'05','junho':'06',
+        'julho':'07','agosto':'08','setembro':'09','outubro':'10','novembro':'11','dezembro':'12'};
+function normData(s){
+  if(!s||/^[—\-]+$/.test(cl(s))) return '';
+  if(/\d{1,2}\/\d{1,2}\/\d{4}/.test(s)){
+    var mx=s.match(/(\d{1,2}\/\d{1,2}\/\d{4}(?:\s+[aà]s\s+\d{2}:\d{2})?)/);
+    return mx?mx[1].trim():'';
+  }
+  var m=s.match(/(\d{1,2})\s+de\s+(\w+)\s+de\s+(\d{4})(?:\s+[aà]s\s+(\d{2}:\d{2}))?/i);
+  if(m){ var mes=_M[(m[2]||'').toLowerCase()]||'??'; return m[1].padStart(2,'0')+'/'+mes+'/'+m[3]+(m[4]?' às '+m[4]:''); }
+  return cl(s);
+}
+
+/* ── Extração dos campos (mesmos do Python) ──────────────────── */
+
+/* CASO */
+var caso=fm(/Caso\s*[-–#]\s*#?\s*(\d{4,})/i)||fm(/#\s*(\d{4,})/i)||'';
+
+/* TÍTULO */
+var titulo='';
+(function(){
+  for(var i=0;i<L.length;i++){
+    if(/Caso\s*[-–]?\s*#?\s*\d{4,}/i.test(L[i])){
+      for(var j=i+1;j<L.length&&j<i+10;j++){
+        var v=cl(L[j]);
+        if(!v||v.length<=3) continue;
+        if(/^\d+$/.test(v)||/^[A-Z]{1,4}$/.test(v)) continue;
+        if(/^(Prioridade|Tipo|Categoria|Status|Responsável|IAMSPE|Informações)/i.test(v)) continue;
+        titulo=v; return;
+      }
+    }
+  }
+})();
+
+/* STATUS */
+var status=
+  fv(/\bstatus\b/)||
+  la(/^Status$/i)||
+  fm(/Status\s*:\s*([A-Za-zÀ-ÿ][A-Za-zÀ-ÿ ]{0,30}?)(?:\s{2,}|Prioridade|Tipo|$)/i)||'';
+
+/* PRIORIDADE */
+var prioridade=ok(fv(/prioridade/)||la(/^Prioridade$/i)||fm(/Prioridade\s*:\s*([^\n\r]{1,50})/)||'');
+prioridade=prioridade.replace(/\s*(Tipo|Categoria|Fila|Status).*$/i,'').trim();
+
+/* TIPO */
+var tipo=la(/^Tipo$/i)||fv(/\btipo\b/)||fm(/\bTipo\s*:\s*([A-Za-zÀ-ÿ][^\n\r]{1,80})/)||'';
+tipo=tipo.replace(/\s*(Categoria|Fila|Status|Prioridade).*$/i,'').trim();
+
+/* CATEGORIA */
+var categoria=la(/^Categoria$/i)||fm(/Categoria\s*:\s*([A-Za-zÀ-ÿ][^\n\r]{1,150})/)||'';
+categoria=categoria.replace(/\s*(Fila|Criado\s+em|Atualizado|circle|circle|Aberto)(\s|:|$).*$/i,'').trim();
+
+/* FILA */
+var fila=ok(
+  la(/^Fila\s+responsável$/i)||la(/^Fila$/i)||
+  fm(/Fila\s+responsável\s*:\s*([^\n\r]{1,80})/)||
+  fm(/Fila\s*:\s*([A-Za-z0-9À-ÿ ()\/\-]+?)(?:\s{2,}|Criado|$)/i)||'');
+
+/* DATAS */
+var criado_em=normData(
+  fm(/Criado em\s*:\s*(\d{1,2}\/\d{1,2}\/\d{4}[^\n\r]{0,20})/)||
+  fm(/Criado em\s*:\s*(\d{1,2}\s+de\s+\w+\s+de\s+\d{4}[^\n\r]{0,35})/i)||
+  la(/^Criado em$/i)||'');
+criado_em=criado_em.replace(/\s+por\s+.*$/i,'').trim();
+
+var atualizado_em=normData(
+  fm(/Atualizado em\s*:\s*(\d{1,2}\/\d{1,2}\/\d{4}[^\n\r]{0,20})/)||
+  fm(/Atualizado em\s*:\s*(\d{1,2}\s+de\s+\w+\s+de\s+\d{4}[^\n\r]{0,35})/i)||
+  la(/^Atualizado em$/i)||'');
+
+/* criado_por: extraído do padrão "Criado em: ... por NOME" */
+var criado_por=
+  fm(/[Cc]riado em\s*:[^\n\r]*\bpor\s+([A-ZÀ-Ÿ][A-Za-zÀ-ÿ ]{2,50}?)(?:\s{2,}|Atualizado|$)/)||
+  la(/^Criado por$/i)||la(/^Aberto por$/i)||'';
+
+/* RESPONSÁVEL — nome aparece ANTES do label "Responsável" no DOM do IAMSPE */
+var responsavel='Não definido';
+(function(){
+  for(var i=0;i<L.length;i++){
+    if(/^Responsável$/i.test(L[i])){
+      /* Busca para TRÁS (nome vem antes do label no DOM) */
+      for(var j=i-1;j>=Math.max(0,i-6);j--){
+        var v=cl(L[j]);
+        if(!v||v.length<=2) continue;
+        if(/^(Destinatário|Criado|Atualizado|Status|Classificação|IAMSPE|Responsáveis|#\d)/i.test(v)) break;
+        if(v.length>3){ responsavel=v; return; }
+      }
+      /* Fallback: busca para frente */
+      for(var k=i+1;k<L.length&&k<i+8;k++){
+        var v=cl(L[k]);
+        if(!v||v.length<=2) continue;
+        if(/^(Destinatário|Criado|Atualizado|Status|Descrição|IAMSPE)/i.test(v)) break;
+        if(v.length>3){ responsavel=v; return; }
+      }
+    }
+  }
+})();
+
+/* DESTINATÁRIO — mesmo padrão, busca para trás */
+var destinatario='';
+(function(){
+  for(var i=0;i<L.length;i++){
+    if(/^Destinatário$/i.test(L[i])){
+      for(var j=i-1;j>=Math.max(0,i-6);j--){
+        var v=cl(L[j]);
+        if(!v||v.length<=2) continue;
+        if(/^(Responsável|Criado|Atualizado|Status|Classificação|IAMSPE)/i.test(v)) break;
+        if(v.length>3){ destinatario=v; return; }
+      }
+      for(var k=i+1;k<L.length&&k<i+8;k++){
+        var v=cl(L[k]);
+        if(!v||v.length<=2) continue;
+        if(/^(Responsável|Criado|Atualizado|Status|Descrição|IAMSPE)/i.test(v)) break;
+        if(v.length>3){ destinatario=v; return; }
+      }
+    }
+  }
+})();
+
+/* DESCRIÇÃO */
+var descricao=
+  cb(/^Descrição$/i,/^Informações Adicionais$/i)||
+  fv(/descrição|description/)||'';
+
+/* TIPO_CONTATO (Python: "tipo_contato") */
+/* Captura o radio selecionado em "Forma de contato para retorno"
+   OU o valor do campo "Contato do solicitante" na view de OS fechada */
+var tipo_contato=
+  fv(/forma de contato/)||
+  ok(la(/^Contato do solicitante$/i))||
+  /* Fallback: detecta Teams ou Telefone no texto */
+  (/\bTeams\b/i.test(ONE)&&!/Telefone\/Ramal.*Teams/i.test(ONE)?'E-mail/Teams':'Telefone/Ramal');
+
+/* CONTATO (Python: "contato") — ramal/telefone/e-mail */
+var contato=ok(
+  fv(/informe.*telefone|ramal.*ou.*teams|telefone.*ramal.*e-mail/i)||
+  la(/^Telefone\s*\/\s*Ramal\s*\/\s*E-mail$/i)||
+  la(/^Telefone ou Teams$/i)||
+  fm(/(?:Telefone|Ramal)\s*:\s*(\d[^\n\r]{0,40})/i)||'');
+/* Evita capturar o tipo como valor */
+if(contato&&(contato===tipo_contato||/^(E-mail\s*\/\s*Teams|Telefone\s*\/\s*Ramal)$/i.test(contato))) contato='';
+
+/* DIRECIONAMENTO (Python: "direcionamento") */
+var direcionamento=ok(
+  fv(/direcionamento do chamado/)||
+  la(/^Direcionamento$/i)||
+  fm(/Direcionamento\s*:\s*([^\n\r]{1,80})/i)||'');
+
+/* ITEM_REPARO (Python: "item_reparo") */
+var item_reparo=ok(
+  fv(/identificação.*item|item.*reparo|tipo.*equipamento|qual.*equipamento/i)||
+  la(/^Identificação do item/i)||la(/^Identificação do equipamento/i)||
+  fm(/item.*reparo\s*:\s*([^\n\r]{1,80})/i)||'');
+
+/* DESC_EQUIPAMENTO (Python: "desc_equipamento") */
+var desc_equipamento=ok(
+  fv(/descrição.*equipamento|desc.*equip/i)||
+  la(/^Descrição do equipamento$/i)||'');
+
+/* COMPLEXO */
+var complexo=ok(la(/^Complexo$/i)||fv(/\bcomplexo\b/i)||fm(/Complexo\s*:\s*([^\n\r]{1,60})/i)||'');
+
+/* HOSPITAL */
+var hospital=ok(
+  la(/^Hospital\s*[\/\\]\s*Unidade$/i)||la(/^Hospital$/i)||
+  fv(/hospital|unidade/i)||
+  fm(/Hospital\s*\/\s*Unidade\s*:\s*([^\n\r]{1,60})/i)||'');
+
+/* SETOR */
+var setor=ok(fv(/\bsetor\b/i)||la(/^Setor$/i)||fm(/Setor\s*:\s*([^\n\r]{1,80})/i)||'');
+
+/* QUARTO / SALA / CORREDOR */
+var quarto=ok(
+  la(/^Quarto\s*[\/\\]\s*Sala\s*[\/\\]\s*Corredor$/i)||
+  la(/^Quarto$/i)||la(/^Sala$/i)||la(/^Corredor$/i)||
+  fv(/quarto.*sala|sala.*corredor|corredor|quarto/)||
+  fm(/Quarto\s*[\/\\]\s*Sala\s*:\s*([^\n\r]{1,60})/i)||'');
+
+/* STATUS ANTERIOR (para histórico) */
+var status_anterior=la(/^Histórico de Status$/i)||status||'Pendente';
+
+/* ── HTML — identico ao gerar_html() do Python ──────────────── */
+var ri=iniciais(responsavel), di=iniciais(destinatario||'');
+var descHtml=escPre(descricao||'(sem descrição)').replace(/\n/g,'<br>');
+var descEquipRow=desc_equipamento?
+  '<div class="p-field"><div class="p-label">Descri\u00e7\u00e3o do equipamento</div><div class="p-value">'+esc(desc_equipamento)+'</div></div>':'';
+
+var CSS=
+"@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap');"+
+"*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}"+
+"body{font-family:'IBM Plex Sans',sans-serif;font-size:11px;color:#1a202c;background:#fff;padding:14px 18px;max-width:780px;margin:0 auto}"+
+".print-bar{display:flex;justify-content:flex-end;gap:8px;margin-bottom:14px}"+
+".print-bar button{border:1px solid #1a56a0;background:#1a56a0;color:#fff;border-radius:4px;padding:7px 14px;font-weight:700;cursor:pointer;font-size:12px}"+
+".print-bar button.sec{background:#fff;color:#667181;border-color:#c0cad6}"+
+".header{display:flex;align-items:center;justify-content:space-between;border-bottom:2.5px solid #1a56a0;padding-bottom:8px;margin-bottom:12px}"+
+".header-left{display:flex;align-items:center;gap:10px}"+
+".header-icon{width:36px;height:36px;background:#1a56a0;border-radius:6px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:14px}"+
+".header-title{font-size:16px;font-weight:700;color:#1a56a0}"+
+".header-sub{font-size:9.5px;color:#4a5568;margin-top:1px}"+
+".caso-badge{background:#1a56a0;color:#fff;padding:4px 12px;border-radius:20px;font-size:11px;font-weight:600;font-family:'IBM Plex Mono',monospace}"+
+".grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:8px}"+
+".grid-2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}"+
+".card{border:1px solid #cbd5e0;border-radius:6px;overflow:hidden}"+
+".card-header{background:#1a56a0;color:#fff;font-weight:700;font-size:9px;text-transform:uppercase;letter-spacing:.06em;padding:4px 10px}"+
+".card-body{padding:7px 10px;background:#fff}"+
+".p-field{margin-bottom:5px}.p-field:last-child{margin-bottom:0}"+
+".p-label{font-size:8px;text-transform:uppercase;letter-spacing:.05em;color:#4a5568;font-weight:600;margin-bottom:1px}"+
+".p-value{font-size:11px;font-weight:500;line-height:1.35}"+
+".mono{font-family:'IBM Plex Mono',monospace}"+
+".badge{display:inline-block;padding:2px 8px;border-radius:12px;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.04em}"+
+".badge-aberto{background:#dbeafe;color:#1e40af}"+
+".badge-fechado{background:#dcfce7;color:#166534}"+
+".badge-andamento{background:#fef9c3;color:#854d0e}"+
+".badge-pendente{background:#f3e8ff;color:#6b21a8}"+
+".p-avatar{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:500}"+
+".p-av-circle{width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;color:#fff;flex-shrink:0}"+
+".av-blue{background:#1a56a0}.av-gray{background:#718096}"+
+".p-tl{display:flex;align-items:center;gap:4px;font-size:10px}"+
+".p-tl-dot{width:8px;height:8px;border-radius:50%;background:#cbd5e0}"+
+".p-tl-dot-green{background:#059669}"+
+".desc-box{border:1px solid #cbd5e0;border-radius:6px;margin-bottom:8px;overflow:hidden}"+
+".desc-title{background:#1a56a0;color:#fff;font-weight:700;font-size:9px;text-transform:uppercase;letter-spacing:.06em;padding:4px 10px}"+
+".desc-text{padding:8px 10px;font-size:10.5px;line-height:1.6;white-space:pre-wrap}"+
+".footer{display:flex;justify-content:space-between;align-items:center;border-top:1px solid #e2e8f0;margin-top:10px;padding-top:6px;font-size:8.5px;color:#718096}"+
+"@media print{body{padding:0}.print-bar{display:none}@page{margin:10mm}}";
+
+var html=
+'<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8">'+
+'<title>Ordem de Servi\u00e7o #'+esc(caso)+' \u2013 '+esc(titulo)+'</title>'+
+'<style>'+CSS+'</style></head><body>'+
+
+'<div class="print-bar">'+
+'<button onclick="window.print()">&#128438; Imprimir</button>'+
+'<button class="sec" onclick="window.close()">&#10005; Fechar</button>'+
+'</div>'+
+
+/* header */
+'<div class="header">'+
+'<div class="header-left"><div class="header-icon">OS</div><div>'+
+'<div class="header-title">Ordem de Servi\u00e7o</div>'+
+'<div class="header-sub">IAMSPE \u2013 Gest\u00e3o de Chamados &nbsp;|&nbsp; '+esc(titulo)+'</div>'+
+'</div></div><div class="caso-badge">#'+esc(caso)+'</div>'+
+'</div>'+
+
+/* grid-3: Status | Classificação | Responsáveis */
+'<div class="grid-3">'+
+  '<div class="card"><div class="card-header">Status</div><div class="card-body">'+
+    '<div class="p-field"><div class="p-label">Status atual</div>'+
+    '<div class="p-value"><span class="badge '+badgeCls(status)+'">'+esc(status||'\u2014')+'</span></div></div>'+
+  '</div></div>'+
+  '<div class="card"><div class="card-header">Classifica\u00e7\u00e3o</div><div class="card-body">'+
+    '<div class="p-field"><div class="p-label">Prioridade</div><div class="p-value">'+esc(prioridade||'\u2014')+'</div></div>'+
+    '<div class="p-field"><div class="p-label">Tipo</div><div class="p-value">'+esc(tipo||'\u2014')+'</div></div>'+
+    '<div class="p-field"><div class="p-label">Categoria</div><div class="p-value">'+esc(categoria||'\u2014')+'</div></div>'+
+    '<div class="p-field"><div class="p-label">Fila</div><div class="p-value">'+esc(fila||'\u2014')+'</div></div>'+
+  '</div></div>'+
+  '<div class="card"><div class="card-header">Respons\u00e1veis</div><div class="card-body">'+
+    '<div class="p-field"><div class="p-label">Respons\u00e1vel</div>'+
+    '<div class="p-avatar"><div class="p-av-circle av-gray">'+esc(ri)+'</div><div>'+esc(responsavel)+'</div></div></div>'+
+    '<div class="p-field" style="margin-top:8px"><div class="p-label">Destinat\u00e1rio</div>'+
+    '<div class="p-avatar"><div class="p-av-circle av-blue">'+esc(di)+'</div><div>'+esc(destinatario||'\u2014')+'</div></div></div>'+
+  '</div></div>'+
+'</div>'+
+
+/* datas */
+'<div class="card" style="margin-bottom:8px"><div class="card-header">Datas</div>'+
+'<div class="card-body" style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:8px">'+
+  '<div class="p-field"><div class="p-label">Criado em</div><div class="p-value mono">'+esc(criado_em||'\u2014')+'</div></div>'+
+  '<div class="p-field"><div class="p-label">Criado por</div><div class="p-value">'+esc(criado_por||'\u2014')+'</div></div>'+
+  '<div class="p-field"><div class="p-label">Atualizado em</div><div class="p-value mono">'+esc(atualizado_em||'\u2014')+'</div></div>'+
+  '<div class="p-field"><div class="p-label">Hist\u00f3rico de Status</div>'+
+  '<div class="p-tl"><div class="p-tl-dot"></div><span>'+esc(status_anterior)+'</span><span>\u2192</span>'+
+  '<div class="p-tl-dot p-tl-dot-green"></div><span style="color:#059669;font-weight:600">'+esc(status||'\u2014')+'</span></div>'+
+  '</div>'+
+'</div></div>'+
+
+/* descrição */
+'<div class="desc-box"><div class="desc-title">Descri\u00e7\u00e3o</div>'+
+'<div class="desc-text">'+descHtml+'</div></div>'+
+
+/* grid-2: Informações Adicionais | Localização */
+'<div class="grid-2">'+
+  '<div class="card"><div class="card-header">Informa\u00e7\u00f5es Adicionais \u2013 Contato</div><div class="card-body">'+
+    '<div class="p-field"><div class="p-label">Contato do solicitante</div><div class="p-value">'+esc(tipo_contato||'\u2014')+'</div></div>'+
+    '<div class="p-field"><div class="p-label">Telefone / Ramal / E-mail</div><div class="p-value mono">'+esc(contato||'\u2014')+'</div></div>'+
+    '<div class="p-field"><div class="p-label">Direcionamento</div><div class="p-value">'+esc(direcionamento||'\u2014')+'</div></div>'+
+    '<div class="p-field"><div class="p-label">Identifica\u00e7\u00e3o do item para reparo</div><div class="p-value">'+esc(item_reparo||'\u2014')+'</div></div>'+
+    descEquipRow+
+  '</div></div>'+
+  '<div class="card"><div class="card-header">Localiza\u00e7\u00e3o</div><div class="card-body">'+
+    '<div class="p-field"><div class="p-label">Complexo</div><div class="p-value">'+esc(complexo||'\u2014')+'</div></div>'+
+    '<div class="p-field"><div class="p-label">Hospital / Unidade</div><div class="p-value">'+esc(hospital||'\u2014')+'</div></div>'+
+    '<div class="p-field"><div class="p-label">Setor</div><div class="p-value">'+esc(setor||'\u2014')+'</div></div>'+
+    '<div class="p-field"><div class="p-label">Quarto / Sala / Corredor</div><div class="p-value">'+esc(quarto||'\u2014')+'</div></div>'+
+  '</div></div>'+
+'</div>'+
+
+/* rodapé */
+'<div class="footer">'+
+'<div>Sistema: <strong>IAMSPE \u2013 Gest\u00e3o de Chamados</strong></div>'+
+'<div>Impresso em: <strong>'+today()+'</strong></div>'+
+'<div>Caso <strong>#'+esc(caso)+'</strong> &nbsp;|&nbsp; Status: <strong>'+esc(status||'\u2014')+'</strong></div>'+
+'</div></body></html>';
+
+if(!caso&&!titulo&&!status){
+  alert('\u26a0\ufe0f Nenhuma OS encontrada nesta p\u00e1gina!\n\nAbra uma OS no sistema IAMSPE e clique no favorito novamente.');
+  return;
+}
+var pw=window.open('','_blank');
+if(!pw){ alert('O navegador bloqueou o pop-up.\nPermita pop-ups para o sistema IAMSPE e tente novamente.'); return; }
+pw.document.open();
+pw.document.write(html);
+pw.document.close();
+setTimeout(function(){ try{ pw.print(); }catch(ignore){} }, 700);
+
+})();
+  </script>
+
+  <!-- Script que injeta o bookmarklet no botão -->
+  <script>
+    (function(){
+      var src = document.getElementById('source').textContent.trim();
+      var bm  = 'javascript:' + encodeURIComponent(src);
+      var btn = document.getElementById('bookmarklet');
+      btn.href = bm;
+      document.getElementById('bookmarkletText').value = bm;
+
+      btn.addEventListener('click', function(e){
+        e.preventDefault();
+        document.getElementById('arraste-msg').style.display = 'block';
+        document.getElementById('drag-hint').style.display   = 'inline';
+        btn.style.outline       = '3px solid #ffc107';
+        btn.style.outlineOffset = '3px';
+        setTimeout(function(){ btn.style.outline = btn.style.outlineOffset = ''; }, 1800);
+        document.getElementById('arraste-msg').scrollIntoView({behavior:'smooth',block:'nearest'});
+      });
+    })();
+  </script>
+</body>
+</html>

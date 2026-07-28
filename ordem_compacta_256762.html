@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Ordem de Serviço #256762 – Reparo de poltrona</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap');
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-size: 11px; color: #1a202c; background: #fff;
+    padding: 14px 18px; max-width: 780px; margin: 0 auto;
+  }
+  .header {
+    display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 2.5px solid #1a56a0; padding-bottom: 8px; margin-bottom: 12px;
+  }
+  .header-left { display: flex; align-items: center; gap: 10px; }
+  .header-icon {
+    width: 36px; height: 36px; background: #1a56a0; border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    color: #fff; font-weight: 700; font-size: 14px;
+  }
+  .header-title { font-size: 16px; font-weight: 700; color: #1a56a0; }
+  .header-sub   { font-size: 9.5px; color: #4a5568; margin-top: 1px; }
+  .caso-badge {
+    background: #1a56a0; color: #fff; padding: 4px 12px;
+    border-radius: 20px; font-size: 11px; font-weight: 600;
+    font-family: 'IBM Plex Mono', monospace;
+  }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+  .card { border: 1px solid #cbd5e0; border-radius: 6px; overflow: hidden; }
+  .card-header {
+    background: #1a56a0; color: #fff; font-weight: 700;
+    font-size: 9px; text-transform: uppercase; letter-spacing: .06em; padding: 4px 10px;
+  }
+  .card-body { padding: 7px 10px; background: #fff; }
+  .p-field { margin-bottom: 5px; }
+  .p-field:last-child { margin-bottom: 0; }
+  .p-label { font-size: 8px; text-transform: uppercase; letter-spacing: .05em; color: #4a5568; font-weight: 600; margin-bottom: 1px; }
+  .p-value { font-size: 11px; font-weight: 500; line-height: 1.35; }
+  .mono { font-family: 'IBM Plex Mono', monospace; }
+  .badge {
+    display: inline-block; padding: 2px 8px; border-radius: 12px;
+    font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em;
+  }
+  .badge-aberto    { background: #dbeafe; color: #1e40af; }
+  .badge-fechado   { background: #dcfce7; color: #166534; }
+  .badge-andamento { background: #fef9c3; color: #854d0e; }
+  .badge-pendente  { background: #f3e8ff; color: #6b21a8; }
+  .p-avatar { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 500; }
+  .p-av-circle {
+    width: 24px; height: 24px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 9px; font-weight: 700; color: #fff; flex-shrink: 0;
+  }
+  .av-blue { background: #1a56a0; }
+  .av-gray { background: #718096; }
+  .p-tl { display: flex; align-items: center; gap: 4px; font-size: 10px; }
+  .p-tl-dot { width: 8px; height: 8px; border-radius: 50%; background: #cbd5e0; }
+  .p-tl-dot-green { background: #059669; }
+  .desc-box { border: 1px solid #cbd5e0; border-radius: 6px; margin-bottom: 8px; overflow: hidden; }
+  .desc-title {
+    background: #1a56a0; color: #fff; font-weight: 700;
+    font-size: 9px; text-transform: uppercase; letter-spacing: .06em; padding: 4px 10px;
+  }
+  .desc-text { padding: 8px 10px; font-size: 10.5px; line-height: 1.6; white-space: pre-wrap; }
+  .footer {
+    display: flex; justify-content: space-between; align-items: center;
+    border-top: 1px solid #e2e8f0; margin-top: 10px; padding-top: 6px;
+    font-size: 8.5px; color: #718096;
+  }
+  @media print {
+    body { padding: 0; }
+    @page { margin: 10mm; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <div class="header-icon">OS</div>
+    <div>
+      <div class="header-title">Ordem de Serviço</div>
+      <div class="header-sub">IAMSPE – Gestão de Chamados &nbsp;|&nbsp; Reparo de poltrona</div>
+    </div>
+  </div>
+  <div class="caso-badge">#256762</div>
+</div>
+
+<div class="grid-3">
+  <div class="card">
+    <div class="card-header">Status</div>
+    <div class="card-body">
+      <div class="p-field">
+        <div class="p-label">Status atual</div>
+        <div class="p-value"><span class="badge badge-pendente">Pendente</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">Classificação</div>
+    <div class="card-body">
+      <div class="p-field">
+        <div class="p-label">Prioridade</div>
+        <div class="p-value">—</div>
+      </div>
+      <div class="p-field">
+        <div class="p-label">Tipo</div>
+        <div class="p-value">Infraestrutura E Manutenção Predial</div>
+      </div>
+      <div class="p-field">
+        <div class="p-label">Categoria</div>
+        <div class="p-value">Infraestrutura E Manutenção Predial > Serralheria > Reparos De Poltronas</div>
+      </div>
+      <div class="p-field">
+        <div class="p-label">Fila</div>
+        <div class="p-value">Grupos solucionadores (manutenção)</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">Responsáveis</div>
+    <div class="card-body">
+      <div class="p-field">
+        <div class="p-label">Responsável</div>
+        <div class="p-avatar">
+          <div class="p-av-circle av-gray">EL</div>
+          <div>EMERSON LOPES</div>
+        </div>
+      </div>
+      <div class="p-field" style="margin-top:8px">
+        <div class="p-label">Destinatário</div>
+        <div class="p-avatar">
+          <div class="p-av-circle av-blue">EL</div>
+          <div>EMERSON LOPES</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card" style="margin-bottom:8px">
+  <div class="card-header">Datas</div>
+  <div class="card-body" style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:8px">
+    <div class="p-field">
+      <div class="p-label">Criado em</div>
+      <div class="p-value mono">15/05/2026 às 09:40</div>
+    </div>
+    <div class="p-field">
+      <div class="p-label">Criado por</div>
+      <div class="p-value">EMERSON LOPES</div>
+    </div>
+    <div class="p-field">
+      <div class="p-label">Atualizado em</div>
+      <div class="p-value mono">15/05/2026 às 09:40</div>
+    </div>
+    <div class="p-field">
+      <div class="p-label">Histórico de Status</div>
+      <div class="p-tl">
+        <div class="p-tl-dot"></div>
+        <span>Pendente</span>
+        <span>→</span>
+        <div class="p-tl-dot p-tl-dot-green"></div>
+        <span style="color:#059669;font-weight:600">Pendente</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="desc-box">
+  <div class="desc-title">Descrição</div>
+  <div class="desc-text">Poltrona com braço solto e sem apoio de pé(apoio está guardado na clínica)<br>Não tem chapa iamspe. Foi repintada<br>13º Bloco C</div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <div class="card-header">Informações Adicionais – Contato</div>
+    <div class="card-body">
+      <div class="p-field">
+        <div class="p-label">Contato do solicitante</div>
+        <div class="p-value">Telefone/Ramal</div>
+      </div>
+      <div class="p-field">
+        <div class="p-label">Telefone / Ramal / E-mail</div>
+        <div class="p-value mono">8950</div>
+      </div>
+      <div class="p-field">
+        <div class="p-label">Direcionamento</div>
+        <div class="p-value">Abrir chamado para mim</div>
+      </div>
+      <div class="p-field">
+        <div class="p-label">Identificação do item para reparo</div>
+        <div class="p-value">Poltrona</div>
+      </div>
+      
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">Localização</div>
+    <div class="card-body">
+      <div class="p-field">
+        <div class="p-label">Complexo</div>
+        <div class="p-value">Complexo Hospitalar</div>
+      </div>
+      <div class="p-field">
+        <div class="p-label">Hospital / Unidade</div>
+        <div class="p-value">HSPE</div>
+      </div>
+      <div class="p-field">
+        <div class="p-label">Setor</div>
+        <div class="p-value">Bloco C</div>
+      </div>
+      <div class="p-field">
+        <div class="p-label">Quarto / Sala / Corredor</div>
+        <div class="p-value">Corredor</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="footer">
+  <div>Sistema: <strong>IAMSPE – Gestão de Chamados</strong></div>
+  <div>Impresso em: <strong>28/07/2026</strong></div>
+  <div>Caso <strong>#256762</strong> &nbsp;|&nbsp; Status: <strong>Pendente</strong></div>
+</div>
+
+</body>
+</html>
